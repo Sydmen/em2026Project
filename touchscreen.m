@@ -62,3 +62,5 @@ fprintf("Final touch capacitance = %d\n", finalVal(2)); %idk why its 2 it just i
 plot(t, totalCap)
 yline(outOfTouch)
 yline(withTouch)
+xlabel("Time (seconds)")
+ylabel("Capacitance at sensor (F)")

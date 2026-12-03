@@ -1,0 +1,57 @@
+%this is a model for the capacitance of a human body
+capTouch = 1 * 10^-12;
+capHuman = 100*10^-12; % 100pF
+%sensors connecting to the MCU
+capParastic = 10*10^-12; % 10pF
+capSensor = 100 * 10^-12; % 100pF
+epsilonNaught = 8.854*10^-12;
+outOfTouch = capParastic + capSensor;
+withTouch =  capParastic + capSensor + (capTouch*capHuman)/(capTouch + capHuman);
+%units are in mm
+fingerPosition = [5 5];
+dt = 0.05;
+fingerRadius = 1*10^-2; % 1 cm
+[X, Y] = meshgrid(1:10,1:10);
+maxFrames = 100;
+stopApproachFrame = 20;
+screenDistance = 1e-3;
+for frame = 1:maxFrames
+   t = frame*dt;
+   % Approach gap in meters: starts at 100 mm and ends at 1 mm
+if frame <= stopApproachFrame
+    frameRatio = frame / stopApproachFrame;
+    airGap = 0.1 * (1 - frameRatio) + screenDistance * frameRatio;
+end
+
+% Electrode pitch and approximate cover properties
+electrodePitch = 10e-3;       % 10 mm
+electrodeArea = electrodePitch^2;
+coverThickness = 0.7e-3;     % 0.7 mm; illustrative
+coverPermittivity = 4.0;     % relative permittivity; illustrative
+responseWidth = 1.5;         % electrode spacings; tuning parameter
+
+% Distance from finger to each electrode, converted from grid steps to meters
+distanceMeters = distanceFromFinger * electrodePitch;
+
+% Dimensionless spatial response: strongest at the nearest electrode
+spatialResponse = exp(-(distanceMeters.^2) / ...
+                      (2 * (responseWidth * electrodePitch)^2));
+
+% Air gap plus the cover's equivalent electrical thickness
+effectiveGap = airGap + coverThickness / coverPermittivity;
+
+% Approximate electrode-to-finger capacitance
+capTouchSimulated = epsilonNaught * electrodeArea ./ effectiveGap ...
+                    .* spatialResponse;
+
+   noise = randn(10,10) .* capTouch * 0.1;
+      
+   capTotal = capParastic + capSensor + (capTouchSimulated*capHuman)./(capTouchSimulated + capHuman) + noise;
+  
+   imagesc(fingerDistance)
+   colormap('hot');
+   colorbar()
+   title(sprintf("Frame %d", frame));
+
+   pause(dt)
+end
